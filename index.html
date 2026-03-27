@@ -1,0 +1,512 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Healthcare Income Calculator</title>
+    <style>
+      :root {
+        --bg-color: #1a1a1a;
+        --card-bg: #2d2d2d;
+        --primary-purple: #6c5ce7;
+        --text-color: #ffffff;
+        --text-muted: #a0a0a0;
+        --accent-pink: #e84393;
+      }
+
+      body {
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        background-color: var(--bg-color);
+        color: var(--text-color);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+        margin: 0;
+      }
+
+      .container {
+        background-color: var(--card-bg);
+        border-radius: 20px;
+        padding: 40px;
+        max-width: 900px;
+        width: 100%;
+        display: flex;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+      }
+
+      /* Left Panel (Controls) */
+      .left-panel {
+        flex: 1;
+        padding-right: 40px;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+      }
+
+      h1 {
+        font-size: 32px;
+        margin: 0 0 10px 0;
+        font-weight: 800;
+      }
+
+      .form-group label {
+        display: block;
+        font-size: 14px;
+        color: var(--text-muted);
+        margin-bottom: 8px;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+      }
+
+      select,
+      input[type="number"] {
+        width: 100%;
+        padding: 12px;
+        border-radius: 8px;
+        border: none;
+        background-color: #3d3d3d;
+        color: white;
+        font-size: 16px;
+        cursor: pointer;
+        box-sizing: border-box; /* Ensures padding doesn't expand width */
+      }
+
+      select {
+        appearance: none;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='white' viewBox='0 0 16 16'%3E%3Cpath d='M8 11L3 6h10l-5 5z'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 12px center;
+      }
+
+      .slider-container {
+        position: relative;
+      }
+
+      input[type="range"] {
+        width: 100%;
+        height: 8px;
+        background: #3d3d3d;
+        border-radius: 5px;
+        outline: none;
+        -webkit-appearance: none;
+      }
+
+      input[type="range"]::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        width: 24px;
+        height: 24px;
+        background: var(--primary-purple);
+        border-radius: 50%;
+        cursor: pointer;
+        box-shadow: 0 0 10px rgba(108, 92, 231, 0.5);
+      }
+
+      .hour-buttons {
+        display: flex;
+        gap: 10px;
+        margin-top: 10px;
+      }
+
+      .hour-btn {
+        flex: 1;
+        padding: 8px;
+        border: 1px solid #555;
+        background: transparent;
+        color: var(--text-muted);
+        border-radius: 6px;
+        cursor: pointer;
+        transition: all 0.2s;
+      }
+
+      .hour-btn.active {
+        background: var(--primary-purple);
+        border-color: var(--primary-purple);
+        color: white;
+      }
+
+      .warning-text {
+        font-size: 13px;
+        color: #f1c40f;
+        display: none; /* Hidden by default */
+      }
+
+      .calculate-btn {
+        background: var(--primary-purple);
+        color: white;
+        border: none;
+        padding: 15px;
+        border-radius: 10px;
+        font-size: 18px;
+        font-weight: bold;
+        cursor: pointer;
+        transition:
+          transform 0.1s,
+          opacity 0.2s;
+        margin-top: 10px;
+      }
+
+      .calculate-btn:hover {
+        opacity: 0.9;
+      }
+
+      .calculate-btn:active {
+        transform: scale(0.98);
+      }
+
+      /* Right Panel (Visual/Result) */
+      .right-panel {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        background: #222;
+        border-radius: 15px;
+        padding: 20px;
+        position: relative;
+        overflow: hidden;
+      }
+
+      /* CSS Drawing of Donut */
+      .donut-container {
+        width: 200px;
+        height: 200px;
+        position: relative;
+      }
+
+      .donut {
+        width: 100%;
+        height: 100%;
+        border-radius: 50%;
+        background: radial-gradient(
+          circle,
+          transparent 35%,
+          #d4a373 35%,
+          #d4a373 100%
+        );
+        position: relative;
+        box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3);
+      }
+
+      .donut::after {
+        content: "";
+        position: absolute;
+        top: 10%;
+        bottom: 10%;
+        left: 10%;
+        right: 10%;
+        border-radius: 50%;
+        background: #5d4037;
+        box-shadow: inset 0 -5px 10px rgba(0, 0, 0, 0.2);
+      }
+
+      .sprinkle {
+        position: absolute;
+        width: 15px;
+        height: 4px;
+        background: white;
+        border-radius: 2px;
+        z-index: 10;
+      }
+
+      .s1 {
+        top: 30%;
+        left: 45%;
+        transform: rotate(45deg);
+        background: #ff6b6b;
+      }
+      .s2 {
+        top: 50%;
+        left: 75%;
+        transform: rotate(-20deg);
+        background: #4ecdc4;
+      }
+      .s3 {
+        top: 70%;
+        left: 40%;
+        transform: rotate(10deg);
+        background: #ffe66d;
+      }
+      .s4 {
+        top: 40%;
+        left: 20%;
+        transform: rotate(-45deg);
+        background: #ff6b6b;
+      }
+      .s5 {
+        top: 65%;
+        left: 70%;
+        transform: rotate(30deg);
+        background: #4ecdc4;
+      }
+
+      .result-display {
+        display: none;
+        text-align: center;
+        animation: fadeIn 0.5s ease;
+      }
+
+      .result-amount {
+        font-size: 42px;
+        font-weight: 800;
+        color: var(--primary-purple);
+        margin-bottom: 5px;
+      }
+
+      .result-label {
+        font-size: 16px;
+        color: var(--text-muted);
+      }
+
+      /* Layout Helpers */
+      .row-group {
+        display: flex;
+        gap: 15px;
+      }
+      .row-group .form-group {
+        flex: 1;
+      }
+
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+          transform: translateY(10px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <!-- Left Panel: Controls -->
+      <div class="left-panel">
+        <h1>Figure it out!</h1>
+
+        <!-- Row for Dropdowns -->
+        <div class="row-group">
+          <div class="form-group">
+            <label>Profession</label>
+            <select id="professionSelect">
+              <option value="" disabled selected>Select...</option>
+              <option value="nursing">Nursing</option>
+              <option value="physio">Physiotherapist</option>
+              <option value="doctor">Doctor</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Speciality</label>
+            <select id="specialitySelect" disabled>
+              <option value="">Select Profession first</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Hours Per Day (<span id="hoursValue">2</span>h)</label>
+          <div class="slider-container">
+            <input type="range" min="1" max="12" value="2" id="hoursSlider" />
+          </div>
+          <div class="hour-buttons">
+            <button class="hour-btn active" data-hours="2">2h</button>
+            <button class="hour-btn" data-hours="4">4h</button>
+            <button class="hour-btn" data-hours="6">6h</button>
+            <button class="hour-btn" data-hours="8">8h</button>
+          </div>
+          <p class="warning-text" id="warningMsg">
+            💡 Consider increasing your working hours
+          </p>
+        </div>
+
+        <!-- NEW: Working Days Input -->
+        <div class="form-group">
+          <label>Working Days (Per Month)</label>
+          <input
+            type="number"
+            id="daysInput"
+            value="25"
+            min="1"
+            max="31"
+            placeholder="Enter days"
+          />
+        </div>
+
+        <button class="calculate-btn" id="calcBtn">Calculate</button>
+      </div>
+
+      <!-- Right Panel: Visual & Result -->
+      <div class="right-panel">
+        <div class="donut-container" id="donutViz">
+          <div class="donut">
+            <div class="sprinkle s1"></div>
+            <div class="sprinkle s2"></div>
+            <div class="sprinkle s3"></div>
+            <div class="sprinkle s4"></div>
+            <div class="sprinkle s5"></div>
+          </div>
+        </div>
+
+        <div class="result-display" id="resultViz">
+          <div class="result-amount">₹<span id="incomeAmount">0</span></div>
+          <div class="result-label">Estimated Monthly Income</div>
+          <p style="font-size: 12px; color: #666; margin-top: 20px">
+            *Based on your inputs
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // --- DATA CONFIGURATION ---
+      const pricingData = {
+        nursing: [
+          { name: "General Nursing Care", rate: 300 },
+          { name: "Critical Care", rate: 500 },
+        ],
+        physio: [
+          { name: "Basic Care", rate: 400 },
+          { name: "Advanced Physio care", rate: 600 },
+          { name: "Sports Physio", rate: 800 },
+        ],
+        doctor: [
+          { name: "Online Consultation", rate: 1000 },
+          { name: "At Home Consultation", rate: 1500 },
+        ],
+      };
+
+      // --- DOM ELEMENTS ---
+      const professionSelect = document.getElementById("professionSelect");
+      const specialitySelect = document.getElementById("specialitySelect");
+      const hoursSlider = document.getElementById("hoursSlider");
+      const hoursValue = document.getElementById("hoursValue");
+      const hourBtns = document.querySelectorAll(".hour-btn");
+      const daysInput = document.getElementById("daysInput"); // New Input
+      const calcBtn = document.getElementById("calcBtn");
+      const warningMsg = document.getElementById("warningMsg");
+      const donutViz = document.getElementById("donutViz");
+      const resultViz = document.getElementById("resultViz");
+      const incomeAmount = document.getElementById("incomeAmount");
+
+      let currentHours = 2;
+
+      // --- EVENT LISTENERS ---
+
+      // 1. Profession Change -> Update Specialities
+      professionSelect.addEventListener("change", (e) => {
+        const profession = e.target.value;
+        specialitySelect.innerHTML = "";
+
+        if (pricingData[profession]) {
+          specialitySelect.disabled = false;
+          pricingData[profession].forEach((item) => {
+            const option = document.createElement("option");
+            option.value = item.rate;
+            option.textContent = item.name;
+            specialitySelect.appendChild(option);
+          });
+        } else {
+          specialitySelect.disabled = true;
+          const option = document.createElement("option");
+          option.textContent = "Select Profession first";
+          option.value = "";
+          specialitySelect.appendChild(option);
+        }
+
+        resetViz();
+      });
+
+      // 2. Inputs Change -> Reset Viz
+      specialitySelect.addEventListener("change", resetViz);
+      daysInput.addEventListener("input", resetViz); // Reset if days change
+
+      // 3. Hours Slider
+      hoursSlider.addEventListener("input", (e) => {
+        currentHours = parseInt(e.target.value);
+        updateUI();
+      });
+
+      // 4. Hour Buttons
+      hourBtns.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          currentHours = parseInt(btn.dataset.hours);
+          hoursSlider.value = currentHours;
+          updateUI();
+        });
+      });
+
+      // 5. Calculate Button
+      calcBtn.addEventListener("click", () => {
+        if (!professionSelect.value || !specialitySelect.value) {
+          alert("Please select both Profession and Speciality");
+          return;
+        }
+
+        const hourlyRate = parseInt(specialitySelect.value);
+
+        // Get working days from input, default to 0 if empty
+        const workingDays = parseInt(daysInput.value) || 0;
+
+        if (workingDays <= 0) {
+          alert("Please enter a valid number of working days.");
+          return;
+        }
+
+        // Updated Formula
+        const monthlyIncome = Math.round(
+          currentHours * hourlyRate * workingDays,
+        );
+
+        // Animate Number
+        let start = 0;
+        const end = monthlyIncome;
+        const duration = 1000;
+        const increment = end / (duration / 16);
+
+        function animateNumber() {
+          start += increment;
+          if (start < end) {
+            incomeAmount.textContent =
+              Math.floor(start).toLocaleString("en-IN");
+            requestAnimationFrame(animateNumber);
+          } else {
+            incomeAmount.textContent = end.toLocaleString("en-IN");
+          }
+        }
+
+        donutViz.style.display = "none";
+        resultViz.style.display = "block";
+        animateNumber();
+      });
+
+      // --- HELPER FUNCTIONS ---
+
+      function updateUI() {
+        hoursValue.textContent = currentHours;
+
+        hourBtns.forEach((btn) => {
+          btn.classList.remove("active");
+          if (parseInt(btn.dataset.hours) === currentHours) {
+            btn.classList.add("active");
+          }
+        });
+
+        if (currentHours < 4) {
+          warningMsg.style.display = "block";
+        } else {
+          warningMsg.style.display = "none";
+        }
+
+        resetViz();
+      }
+
+      function resetViz() {
+        donutViz.style.display = "block";
+        resultViz.style.display = "none";
+      }
+    </script>
+  </body>
+</html>
